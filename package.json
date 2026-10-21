@@ -1,0 +1,19 @@
+{
+  "name": "lorekeeper",
+  "version": "0.1.0",
+  "description": "Turn an Obsidian worldbuilding vault into a reader-facing codex site.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "github-slugger": "^2.0.0",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.16"
+  }
+}

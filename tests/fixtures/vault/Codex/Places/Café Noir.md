@@ -1,0 +1,5 @@
+---
+region: Paris
+---
+
+A café.
