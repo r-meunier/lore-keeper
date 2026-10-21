@@ -90,14 +90,16 @@ export async function scanVault(config) {
     if (data.spoiler !== undefined && data.spoiler !== null && spoiler === null) {
       warnings.push(`${rel}: unknown spoiler level "${data.spoiler}"`);
     }
-    // An unreadable level is treated as the highest, so a typo never leaks a spoiler.
-    const effectiveSpoiler = spoiler ?? (data.spoiler != null ? Infinity : null);
-    if (spoilers.buildUpTo !== null && effectiveSpoiler !== null && effectiveSpoiler > spoilers.buildUpTo) {
+    // An unreadable level counts as above every named level, so a typo never leaks a spoiler.
+    const unreadable = spoiler === null && data.spoiler != null;
+    if (spoilers.buildUpTo !== null && (unreadable || (spoiler !== null && spoiler > spoilers.buildUpTo))) {
       excluded.spoiler.push(rel);
       continue;
     }
 
-    notes.push({ collection, rel, relInCollection, name, data, body, spoiler });
+    // On the site, "above every level" means only readers who chose "show all" see it.
+    const level = unreadable ? spoilers.levels.length + 1 : spoiler;
+    notes.push({ collection, rel, relInCollection, name, data, body, spoiler: level });
   }
 
   return { notes, attachments, excluded, warnings };

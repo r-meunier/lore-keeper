@@ -1,0 +1,57 @@
+---
+interface Props {
+  levels: string[];
+}
+
+const { levels } = Astro.props;
+---
+
+{
+  levels.length > 0 && (
+    <label class="spoiler-picker">
+      <span>Read up to</span>
+      <select data-spoiler-picker>
+        <option value="0">Nothing yet</option>
+        {levels.map((name, i) => (
+          <option value={i + 1}>{name}</option>
+        ))}
+        <option value={levels.length + 1}>Show all spoilers</option>
+      </select>
+    </label>
+  )
+}
+
+<script>
+  import { STORAGE_KEY } from '../lib/spoilers.js';
+
+  const root = document.documentElement;
+  const current = () => Number(root.dataset.readUpTo ?? 0);
+
+  // Spoiler callouts are <details>: open the ones the reader has already read.
+  function syncCallouts() {
+    for (const el of document.querySelectorAll<HTMLDetailsElement>('details[data-spoiler-level]')) {
+      el.open = Number(el.dataset.spoilerLevel) <= current();
+    }
+  }
+
+  const picker = document.querySelector<HTMLSelectElement>('[data-spoiler-picker]');
+  if (picker) {
+    picker.value = String(current());
+    picker.addEventListener('change', () => {
+      root.dataset.readUpTo = picker.value;
+      try {
+        localStorage.setItem(STORAGE_KEY, picker.value);
+      } catch {
+        // Private mode: the choice lasts for this page only.
+      }
+      syncCallouts();
+    });
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest('[data-reveal]');
+    button?.closest('[data-spoiler-level]')?.setAttribute('data-revealed', '');
+  });
+
+  syncCallouts();
+</script>

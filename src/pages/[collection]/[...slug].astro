@@ -2,7 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import InfoBox from '../../components/InfoBox.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { excerpt, loadSite } from '../../lib/site.js';
+import { excerpt, loadSite, spoilerName } from '../../lib/site.js';
 
 export async function getStaticPaths() {
   const site = loadSite();
@@ -18,19 +18,36 @@ export async function getStaticPaths() {
 const { collection, entry } = Astro.props;
 const site = loadSite();
 const { Content } = await render(entry);
+
+// A whole entry marked `spoiler: N` sits behind a notice until the reader has read that far.
+const gated = site.spoilerLevels.length > 0 && entry.data.spoiler !== null;
+const level = entry.data.spoiler;
+const levelName = spoilerName(level, site.spoilerLevels) ?? 'a later book';
 ---
 
-<BaseLayout title={entry.data.title} description={excerpt(entry.body, 160)}>
+<BaseLayout title={entry.data.title} description={gated ? `A spoiler-protected entry.` : excerpt(entry.body, 160)}>
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href={`/${collection.id}/`}>{collection.label}</a>
     {entry.data.group && <span> / {entry.data.group}</span>}
   </nav>
 
-  <div class="entry">
-    <article class="entry-body prose">
-      <h1>{entry.data.title}</h1>
-      <Content />
-    </article>
-    <InfoBox data={entry.data} fields={collection.infobox} spoilerLevels={site.spoilerLevels} />
+  <div class="spoiler-gate" data-spoiler-level={gated ? level : undefined} data-pagefind-body>
+    {
+      gated && (
+        <section class="when-hidden gate-notice frame">
+          <h1>{entry.data.title}</h1>
+          <p>This entry contains spoilers up to <strong>{levelName}</strong>.</p>
+          <button type="button" class="button" data-reveal data-pagefind-ignore>Show it anyway</button>
+          <p class="muted small" data-pagefind-ignore>Or change "Read up to" at the top of the page.</p>
+        </section>
+      )
+    }
+    <div class="entry when-shown" data-pagefind-ignore={gated ? 'all' : undefined}>
+      <article class="entry-body prose">
+        <h1>{entry.data.title}</h1>
+        <Content />
+      </article>
+      <InfoBox data={entry.data} fields={collection.infobox} spoilerLevels={site.spoilerLevels} />
+    </div>
   </div>
 </BaseLayout>

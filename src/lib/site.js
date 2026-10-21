@@ -46,4 +46,21 @@ export function infoValues(value) {
   return ['string', 'number', 'boolean'].includes(typeof value) ? [String(value)] : [];
 }
 
-export const portraitOf = (data) => data.portrait ?? data.image ?? data.cover ?? null;
+/**
+ * Splits a value into text and link parts using the entry's `_links`, so
+ * "Sela Marr (acting)" links the name and leaves "(acting)" as text.
+ * @returns {{ text: string, href?: string }[]}
+ */
+export function linkify(value, links = {}) {
+  const names = Object.keys(links)
+    .filter((name) => name && value.includes(name))
+    .sort((a, b) => b.length - a.length);
+  if (!names.length) return [{ text: value }];
+  const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return value
+    .split(new RegExp(`(${escaped.join('|')})`))
+    .filter(Boolean)
+    .map((part) => (links[part] ? { text: part, href: links[part] } : { text: part }));
+}
+
+export const portraitOf =(data) => data.portrait ?? data.image ?? data.cover ?? null;

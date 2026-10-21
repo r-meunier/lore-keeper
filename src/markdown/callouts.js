@@ -7,10 +7,17 @@ const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** @param {{ spoilerLevels?: string[] }} options */
 export function remarkCallouts({ spoilerLevels = [] } = {}) {
+  // A missing or unknown level sits above every named level, like in the sync.
+  const levelNumber = (level) => {
+    if (!level) return spoilerLevels.length + 1;
+    if (/^\d+$/.test(level)) return Number(level);
+    const i = spoilerLevels.findIndex((l) => l.toLowerCase() === level.toLowerCase());
+    return i === -1 ? spoilerLevels.length + 1 : i + 1;
+  };
   const spoilerLabel = (level) => {
     if (!level) return 'Spoiler';
-    const n = /^\d+$/.test(level) ? Number(level) : null;
-    return `Spoiler · ${n && spoilerLevels[n - 1] ? spoilerLevels[n - 1] : level}`;
+    const n = levelNumber(level);
+    return `Spoiler · ${spoilerLevels[n - 1] ?? level}`;
   };
 
   function convert(quote) {
@@ -36,7 +43,8 @@ export function remarkCallouts({ spoilerLevels = [] } = {}) {
       hProperties: {
         className: ['callout', `callout-${type}`],
         dataCallout: type,
-        ...(spoiler && level ? { dataSpoiler: level } : {}),
+        // Spoiler text stays out of the search index so result snippets can't give it away.
+        ...(spoiler ? { dataSpoilerLevel: String(levelNumber(level)), dataPagefindIgnore: 'all' } : {}),
         ...(fold === '+' ? { open: true } : {}),
       },
     };

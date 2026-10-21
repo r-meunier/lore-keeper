@@ -1,1 +1,1 @@
-Not ready yet. Lives in Drafts, so it never reaches the site.
+Not ready yet. It lives in a Drafts folder, so it never reaches the site.

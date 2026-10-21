@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Map of the Drowned Coast">
+  <rect width="640" height="400" fill="#efe3c6"/>
+  <path d="M0 0 H640 V120 C560 140 520 110 470 150 C420 190 380 160 330 200 C280 240 230 210 190 250 C150 290 90 270 0 300 Z" fill="#d9c79c" stroke="#5a3417" stroke-width="2"/>
+  <g fill="none" stroke="#5a3417" stroke-width="1" opacity="0.35">
+    <path d="M0 320 C100 295 160 310 210 275 C260 240 300 265 350 225 C400 185 440 210 490 170 C540 135 590 160 640 140"/>
+    <path d="M0 350 C110 325 170 340 225 305 C280 270 320 295 370 255 C420 215 460 240 510 200 C560 165 600 190 640 170"/>
+  </g>
+  <path d="M330 200 L380 300" stroke="#5a3417" stroke-width="5" stroke-dasharray="6 6"/>
+  <g fill="#8b2a1a">
+    <circle cx="300" cy="190" r="7"/>
+    <circle cx="470" cy="300" r="7"/>
+  </g>
+  <path d="M465 300 l5 -26 l5 26 Z" fill="#2f5d8a"/>
+  <g font-family="Georgia, serif" fill="#2b2118">
+    <text x="250" y="175" font-size="18">Saltmarch</text>
+    <text x="388" y="290" font-size="14" font-style="italic">The Causeway</text>
+    <text x="485" y="318" font-size="16">The Glass Lighthouse</text>
+    <text x="60" y="80" font-size="26" letter-spacing="4">THE DROWNED COAST</text>
+  </g>
+  <g transform="translate(580 340)" stroke="#5a3417" fill="#5a3417">
+    <path d="M0 -26 L6 0 L0 26 L-6 0 Z" fill="none"/>
+    <text y="-32" x="-5" font-family="Georgia, serif" font-size="13" stroke="none">N</text>
+  </g>
+</svg>

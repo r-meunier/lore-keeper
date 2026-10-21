@@ -1,24 +1,29 @@
 ---
-import { excerpt, infoValues, portraitOf } from '../lib/site.js';
+import { excerpt, infoValues, portraitOf, spoilerName } from '../lib/site.js';
 
 interface Props {
   href: string;
   data: Record<string, any>;
   body?: string;
   subtitleField?: string;
+  spoilerLevels: string[];
 }
 
-const { href, data, body, subtitleField } = Astro.props;
+const { href, data, body, subtitleField, spoilerLevels } = Astro.props;
 const portrait = portraitOf(data);
 const subtitle = subtitleField ? infoValues(data[subtitleField]).join(', ') : '';
 const preview = excerpt(body);
+const gated = spoilerLevels.length > 0 && data.spoiler !== null;
 ---
 
-<a class="card" href={href}>
-  {portrait && <img class="card-image" src={portrait} alt="" loading="lazy" />}
+<a class="card" href={href} data-spoiler-level={gated ? data.spoiler : undefined}>
+  {portrait && <img class="card-image when-shown" src={portrait} alt="" loading="lazy" />}
   <div class="card-body">
     <h3 class="card-title">{data.title}</h3>
-    {subtitle && <p class="card-subtitle">{subtitle}</p>}
-    {preview && <p class="card-excerpt">{preview}</p>}
+    <div class="when-shown">
+      {subtitle && <p class="card-subtitle">{subtitle}</p>}
+      {preview && <p class="card-excerpt">{preview}</p>}
+    </div>
+    {gated && <p class="when-hidden card-spoiler">Spoilers up to {spoilerName(data.spoiler, spoilerLevels) ?? 'a later book'}</p>}
   </div>
 </a>

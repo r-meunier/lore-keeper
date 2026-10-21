@@ -6,7 +6,9 @@ import '@fontsource/eb-garamond/400-italic.css';
 import '@fontsource/eb-garamond/600.css';
 import '../styles/themes.css';
 import '../styles/base.css';
+import SpoilerPicker from '../components/SpoilerPicker.astro';
 import { loadSite } from '../lib/site.js';
+import { STORAGE_KEY, spoilerCss } from '../lib/spoilers.js';
 
 interface Props {
   title?: string;
@@ -18,16 +20,27 @@ const { title, description = site.tagline } = Astro.props;
 const pageTitle = title ? `${title} · ${site.siteName}` : site.siteName;
 const path = Astro.url.pathname;
 const isCurrent = (id: string) => path === `/${id}` || path.startsWith(`/${id}/`);
+const maxLevel = site.spoilerLevels.length + 1;
 ---
 
 <!doctype html>
-<html lang="en" data-theme={site.theme}>
+<html lang="en" data-theme={site.theme} data-read-up-to="0">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     {description && <meta name="description" content={description} />}
     <meta name="generator" content={Astro.generator} />
+    {/* Runs before the page renders, so a returning reader never sees a flash of hidden content. */}
+    <script is:inline define:vars={{ key: STORAGE_KEY, maxLevel }}>
+      try {
+        const saved = Number(localStorage.getItem(key));
+        if (Number.isInteger(saved) && saved > 0 && saved <= maxLevel) {
+          document.documentElement.dataset.readUpTo = String(saved);
+        }
+      } catch {}
+    </script>
+    <style is:inline set:html={spoilerCss(site.spoilerLevels.length)} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -45,8 +58,10 @@ const isCurrent = (id: string) => path === `/${id}` || path.startsWith(`/${id}/`
                 </li>
               ))
             }
+            <li><a href="/search/" aria-current={path.startsWith('/search') ? 'page' : undefined}>Search</a></li>
           </ul>
         </nav>
+        <SpoilerPicker levels={site.spoilerLevels} />
       </div>
     </header>
     <main id="main" class="wrap">

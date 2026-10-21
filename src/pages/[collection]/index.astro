@@ -9,6 +9,7 @@ export function getStaticPaths() {
 }
 
 const { collection } = Astro.props;
+const site = loadSite();
 const entries = (await getCollection(collection.id as any)).sort((a: any, b: any) =>
   a.data.title.localeCompare(b.data.title),
 );
@@ -41,6 +42,7 @@ const ordered = [...groups].sort(([a], [b]) => (a === null ? -1 : b === null ? 1
               data={entry.data}
               body={entry.body}
               subtitleField={collection.infobox[0]}
+              spoilerLevels={site.spoilerLevels}
             />
           ))}
         </div>

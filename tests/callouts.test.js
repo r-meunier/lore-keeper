@@ -47,10 +47,21 @@ describe('callouts', () => {
   it('renders spoilers collapsed with the level name', () => {
     const node = run(quote('[!spoiler 2]\nThe coast moved.'), { spoilerLevels: ['Book 1', 'Book 2'] });
     expect(node.data.hName).toBe('details');
-    expect(node.data.hProperties.dataSpoiler).toBe('2');
+    expect(node.data.hProperties.dataSpoilerLevel).toBe('2');
+    expect(node.data.hProperties.dataPagefindIgnore).toBe('all');
     expect(node.children[0].data.hName).toBe('summary');
     expect(titleOf(node)).toBe('Spoiler · Book 2');
-    expect(titleOf(run(quote('[!spoiler Book 3]\nx')))).toBe('Spoiler · Book 3');
+    const named = run(quote('[!spoiler book 1]\nx'), { spoilerLevels: ['Book 1', 'Book 2'] });
+    expect(named.data.hProperties.dataSpoilerLevel).toBe('1');
+    expect(titleOf(named)).toBe('Spoiler · Book 1');
+  });
+
+  it('puts unknown or missing spoiler levels above every named level', () => {
+    const options = { spoilerLevels: ['Book 1', 'Book 2'] };
+    const unknown = run(quote('[!spoiler Book 9]\nx'), options);
+    expect(unknown.data.hProperties.dataSpoilerLevel).toBe('3');
+    expect(titleOf(unknown)).toBe('Spoiler · Book 9');
+    expect(run(quote('[!spoiler]\nx'), options).data.hProperties.dataSpoilerLevel).toBe('3');
   });
 
   it('leaves ordinary quotes alone', () => {

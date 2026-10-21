@@ -36,6 +36,25 @@ beforeAll(async () => {
 
 afterAll(() => rm(root, { recursive: true, force: true }));
 
+describe('spoiler levels without buildUpTo', () => {
+  it('publishes every level and puts unreadable ones above the last named level', async () => {
+    const out = await mkdtemp(join(tmpdir(), 'lorekeeper-all-'));
+    try {
+      await runSync(
+        normalizeConfig(
+          { vaultPath: VAULT, spoilers: { levels: ['Book 1', 'Book 2'] }, collections: [{ id: 'places', folder: 'Codex/Places' }] },
+          out,
+          {},
+        ),
+      );
+      const typo = splitFrontmatter(await readFile(join(out, 'src/content/places/typo-spoiler.md'), 'utf-8'));
+      expect(typo.data.spoiler).toBe(3);
+    } finally {
+      await rm(out, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('which notes get published', () => {
   it('publishes folder notes and every note in "all" collections', () => {
     expect(report.perCollection).toEqual({ characters: 2, places: 3 });
@@ -48,6 +67,7 @@ describe('which notes get published', () => {
     expect(all).toContain('Secret Plan.md');
     expect(all).toContain('Unfinished.md');
     expect(all).toContain('Late Reveal.md');
+    expect(all).toContain('Typo Spoiler.md');
     expect(report.excluded.layout).toBe(1);
     for (const f of ['characters/secret-plan.md', 'characters/late-reveal.md', 'characters/scratch-notes.md', 'places/unfinished.md']) {
       expect(existsSync(join(root, 'src/content', f))).toBe(false);

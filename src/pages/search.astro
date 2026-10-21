@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Search">
+  <section class="search-page">
+    <header class="page-header">
+      <h1>Search</h1>
+    </header>
+    <div id="search"></div>
+    <p class="muted" id="search-unavailable" hidden>
+      Search is built with the site. Run <code>npm run build</code> and <code>npm run preview</code> to try it locally.
+    </p>
+  </section>
+
+  <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+  <script is:inline>
+    // Pagefind's index only exists after `npm run build`, so this fails quietly in `npm run dev`.
+    const script = document.createElement('script');
+    script.src = '/pagefind/pagefind-ui.js';
+    script.onload = () => {
+      new PagefindUI({ element: '#search', showSubResults: true, showImages: false, autofocus: true });
+    };
+    script.onerror = () => {
+      document.getElementById('search-unavailable').hidden = false;
+    };
+    document.head.appendChild(script);
+  </script>
+</BaseLayout>

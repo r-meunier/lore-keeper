@@ -1,5 +1,5 @@
 ---
-import { humanize, infoValues, portraitOf, spoilerName } from '../lib/site.js';
+import { humanize, infoValues, linkify, portraitOf, spoilerName } from '../lib/site.js';
 
 interface Props {
   data: Record<string, any>;
@@ -31,7 +31,7 @@ const spoiler = spoilerName(data.spoiler, spoilerLevels);
               {row.values.map((value, i) => (
                 <>
                   {i > 0 && ', '}
-                  {links[value] ? <a href={links[value]}>{value}</a> : value}
+                  {linkify(value, links).map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}
                 </>
               ))}
             </dd>

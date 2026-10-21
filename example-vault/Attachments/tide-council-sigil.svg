@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Sigil of the Tide Council">
+  <rect width="200" height="200" fill="#1d2b3a"/>
+  <circle cx="100" cy="100" r="78" fill="none" stroke="#c0a86d" stroke-width="4"/>
+  <g fill="none" stroke="#c0a86d" stroke-width="6" stroke-linecap="round">
+    <path d="M45 90 C60 75 75 75 90 90 C105 105 120 105 135 90 C145 80 150 80 158 86"/>
+    <path d="M45 118 C60 103 75 103 90 118 C105 133 120 133 135 118 C145 108 150 108 158 114"/>
+  </g>
+  <path d="M100 40 L108 62 H92 Z" fill="#c0a86d"/>
+</svg>
