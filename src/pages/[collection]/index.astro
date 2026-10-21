@@ -1,0 +1,50 @@
+---
+import { getCollection } from 'astro:content';
+import EntryCard from '../../components/EntryCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { loadSite } from '../../lib/site.js';
+
+export function getStaticPaths() {
+  return loadSite().collections.map((collection) => ({ params: { collection: collection.id }, props: { collection } }));
+}
+
+const { collection } = Astro.props;
+const entries = (await getCollection(collection.id as any)).sort((a: any, b: any) =>
+  a.data.title.localeCompare(b.data.title),
+);
+
+// Ungrouped entries first, then each group in folder-name order ("TIER 1", "TIER 2", …).
+const groups = new Map<string | null, any[]>();
+for (const entry of entries) {
+  const key = collection.groupBy ? entry.data.group : null;
+  groups.set(key, [...(groups.get(key) ?? []), entry]);
+}
+const ordered = [...groups].sort(([a], [b]) => (a === null ? -1 : b === null ? 1 : a.localeCompare(b, undefined, { numeric: true })));
+---
+
+<BaseLayout title={collection.label}>
+  <header class="page-header">
+    <h1>{collection.label}</h1>
+    <p class="muted">{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</p>
+  </header>
+
+  {entries.length === 0 && <p class="muted">Nothing published here yet.</p>}
+
+  {
+    ordered.map(([group, items]) => (
+      <section class="group">
+        {group && <h2 class="group-title">{group}</h2>}
+        <div class="card-grid">
+          {items.map((entry) => (
+            <EntryCard
+              href={`/${collection.id}/${entry.id}/`}
+              data={entry.data}
+              body={entry.body}
+              subtitleField={collection.infobox[0]}
+            />
+          ))}
+        </div>
+      </section>
+    ))
+  }
+</BaseLayout>

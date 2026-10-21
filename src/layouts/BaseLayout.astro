@@ -1,0 +1,59 @@
+---
+import '@fontsource/cinzel-decorative/700.css';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/eb-garamond/400.css';
+import '@fontsource/eb-garamond/400-italic.css';
+import '@fontsource/eb-garamond/600.css';
+import '../styles/themes.css';
+import '../styles/base.css';
+import { loadSite } from '../lib/site.js';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const site = loadSite();
+const { title, description = site.tagline } = Astro.props;
+const pageTitle = title ? `${title} · ${site.siteName}` : site.siteName;
+const path = Astro.url.pathname;
+const isCurrent = (id: string) => path === `/${id}` || path.startsWith(`/${id}/`);
+---
+
+<!doctype html>
+<html lang="en" data-theme={site.theme}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="site-name" href="/">{site.siteName}</a>
+        <nav aria-label="Collections">
+          <ul>
+            {
+              site.collections.map((c) => (
+                <li>
+                  <a href={`/${c.id}/`} aria-current={isCurrent(c.id) ? 'page' : undefined}>
+                    {c.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <footer class="site-footer wrap">
+      <p>{site.siteName}</p>
+    </footer>
+  </body>
+</html>

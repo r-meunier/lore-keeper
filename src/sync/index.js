@@ -56,7 +56,11 @@ export async function runSync(config) {
   }));
   await writeFile(
     join(dataDir, 'site.json'),
-    JSON.stringify({ siteName: config.siteName, spoilerLevels: config.spoilers.levels, collections }, null, 2),
+    JSON.stringify(
+      { siteName: config.siteName, tagline: config.tagline, theme: config.theme, spoilerLevels: config.spoilers.levels, collections },
+      null,
+      2,
+    ),
     'utf-8',
   );
 

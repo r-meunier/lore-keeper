@@ -1,0 +1,44 @@
+---
+import { humanize, infoValues, portraitOf, spoilerName } from '../lib/site.js';
+
+interface Props {
+  data: Record<string, any>;
+  fields: string[];
+  spoilerLevels: string[];
+}
+
+const { data, fields, spoilerLevels } = Astro.props;
+const portrait = portraitOf(data);
+const links: Record<string, string> = data._links ?? {};
+const rows = fields
+  .map((field) => ({ label: humanize(field), values: infoValues(data[field]) }))
+  .filter((row) => row.values.length);
+const aliases = (data.aliases ?? []).filter((a: string) => a !== data.title);
+const spoiler = spoilerName(data.spoiler, spoilerLevels);
+---
+
+<aside class="infobox frame" aria-label={`About ${data.title}`}>
+  {portrait && <img class="infobox-portrait" src={portrait} alt={`Portrait of ${data.title}`} />}
+  <h2 class="infobox-title">{data.title}</h2>
+  {aliases.length > 0 && <p class="infobox-aliases">Also known as {aliases.join(', ')}</p>}
+  {
+    rows.length > 0 && (
+      <dl>
+        {rows.map((row) => (
+          <div class="infobox-row">
+            <dt>{row.label}</dt>
+            <dd>
+              {row.values.map((value, i) => (
+                <>
+                  {i > 0 && ', '}
+                  {links[value] ? <a href={links[value]}>{value}</a> : value}
+                </>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+  {spoiler && <p class="badge">Spoilers up to {spoiler}</p>}
+</aside>

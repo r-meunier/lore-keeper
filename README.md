@@ -2,7 +2,7 @@
 
 Turn an Obsidian worldbuilding vault into a reader-facing codex site, with spoiler levels and without publishing your private notes.
 
-> **Status: Day 1 of 3.** The vault sync is done and tested. The Astro site (pages, themes) and reader-side spoilers come next.
+> **Status: Day 2 of 3.** The vault sync and the Astro site (generic pages, two themes, callouts) work. Reader-side spoilers, search and a fuller example vault come next.
 > Lorekeeper works with Obsidian vaults; it isn't affiliated with Obsidian.
 
 ## How it works
@@ -22,9 +22,25 @@ All three are generated, so they're gitignored.
 
 ```sh
 npm install
-npm run sync          # uses ./example-vault
+npm run dev           # syncs ./example-vault, then serves the site at localhost:4321
+npm run build         # syncs, then builds a static site into dist/
 npm test
 ```
+
+`npm run sync -- --config other.config.mjs` syncs with a different config file, handy for previewing a second vault.
+
+## The site
+
+- **Home:** site name, tagline and a tile per collection.
+- **`/<collection>/`:** a card grid, grouped by subfolder when the collection has `groupBy: 'subfolder'`. The card subtitle is the collection's first `infobox` field.
+- **`/<collection>/<entry>/`:** the note, plus an infobox built from the collection's `infobox` fields (portrait from `portrait`, `image` or `cover`, aliases and spoiler level). Values that were `[[links]]` in frontmatter stay links.
+- **Callouts:** `> [!note]`, `> [!warning] Title`, foldable `[!info]-` / `[!info]+`, and `> [!spoiler 2]` (collapsed, labelled with the level name).
+
+### Themes
+
+Set `theme` in `codex.config.mjs` to `gothic` (gold on black) or `parchment` (ink on paper). A theme is just a block of CSS variables in [`src/styles/themes.css`](src/styles/themes.css): copy one to make your own.
+
+The site is built for the domain root (Netlify, Vercel, Cloudflare Pages, a custom domain). Hosting under a sub-path such as `username.github.io/codex/` isn't supported yet.
 
 Point it at your own vault in [`codex.config.mjs`](codex.config.mjs), or for one run:
 

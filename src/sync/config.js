@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 /**
  * @typedef {{ id: string, label: string, folder: string, layout: 'all' | 'folder-note',
  *   groupBy: 'subfolder' | null, infobox: string[] }} Collection
- * @typedef {{ siteName: string, root: string, vaultPath: string,
+ * @typedef {{ siteName: string, tagline: string, theme: 'gothic' | 'parchment', root: string, vaultPath: string,
  *   publish: { requireFlag: boolean, flag: string, excludeFolders: string[] },
  *   spoilers: { levels: string[], buildUpTo: number | null },
  *   linkKeys: string[], collections: Collection[],
@@ -12,6 +12,8 @@ import { pathToFileURL } from 'node:url';
  */
 
 export class ConfigError extends Error {}
+
+export const THEMES = ['gothic', 'parchment'];
 
 const fail = (msg) => {
   throw new ConfigError(`codex.config: ${msg}`);
@@ -80,9 +82,14 @@ export function normalizeConfig(raw, root, env = process.env) {
     };
   });
 
+  const theme = raw.theme ?? 'gothic';
+  if (!THEMES.includes(theme)) fail(`\`theme\` must be one of: ${THEMES.join(', ')}`);
+
   const output = raw.output ?? {};
   return {
     siteName: raw.siteName ?? 'Codex',
+    tagline: raw.tagline ?? '',
+    theme,
     root,
     vaultPath: at(vault),
     publish: {

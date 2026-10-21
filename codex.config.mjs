@@ -4,6 +4,9 @@
 /** @type {import('./src/sync/config.js').CodexConfig} */
 export default {
   siteName: 'The Example Codex',
+  tagline: 'Maps, people and places of the Drowned Coast',
+  // 'gothic' (dark, gold on black) or 'parchment' (light, ink on paper).
+  theme: 'gothic',
   vaultPath: './example-vault',
 
   // Which notes are allowed onto the public site.

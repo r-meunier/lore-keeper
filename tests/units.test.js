@@ -99,6 +99,7 @@ describe('config', () => {
     expect(() => normalizeConfig({ vaultPath: 'v', collections: [{ id: 'Bad Id', folder: 'x' }] }, '/p', {})).toThrow(/lowercase/);
     expect(() => normalizeConfig({ vaultPath: 'v', collections: [{ id: 'a', folder: 'x' }, { id: 'a', folder: 'y' }] }, '/p', {})).toThrow(/duplicate/);
     expect(() => normalizeConfig({ ...minimal, spoilers: { levels: ['Book 1'], buildUpTo: 'Book 9' } }, '/p', {})).toThrow(/buildUpTo/);
+    expect(() => normalizeConfig({ ...minimal, theme: 'neon' }, '/p', {})).toThrow(/theme/);
   });
 
   it('parses spoiler levels', () => {

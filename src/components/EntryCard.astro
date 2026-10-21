@@ -1,0 +1,24 @@
+---
+import { excerpt, infoValues, portraitOf } from '../lib/site.js';
+
+interface Props {
+  href: string;
+  data: Record<string, any>;
+  body?: string;
+  subtitleField?: string;
+}
+
+const { href, data, body, subtitleField } = Astro.props;
+const portrait = portraitOf(data);
+const subtitle = subtitleField ? infoValues(data[subtitleField]).join(', ') : '';
+const preview = excerpt(body);
+---
+
+<a class="card" href={href}>
+  {portrait && <img class="card-image" src={portrait} alt="" loading="lazy" />}
+  <div class="card-body">
+    <h3 class="card-title">{data.title}</h3>
+    {subtitle && <p class="card-subtitle">{subtitle}</p>}
+    {preview && <p class="card-excerpt">{preview}</p>}
+  </div>
+</a>

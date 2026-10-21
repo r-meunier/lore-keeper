@@ -1,13 +1,18 @@
 #!/usr/bin/env node
-// Usage: npm run sync [-- --strict]
+// Usage: npm run sync [-- --strict] [-- --config other.config.mjs]
 // --strict exits with an error when links or images don't resolve (useful in CI).
+// --config uses a different config file, e.g. to preview another vault.
 
 import { ConfigError, loadConfig, runSync } from '../src/sync/index.js';
 
-const strict = process.argv.includes('--strict');
+const args = process.argv.slice(2);
+const strict = args.includes('--strict');
+const configIndex = args.indexOf('--config');
+const configFile = configIndex === -1 ? 'codex.config.mjs' : args[configIndex + 1];
 
 try {
-  const config = await loadConfig(process.cwd());
+  if (!configFile) throw new ConfigError('--config needs a file path');
+  const config = await loadConfig(process.cwd(), configFile);
   console.log(`Syncing ${config.vaultPath}`);
   const r = await runSync(config);
 

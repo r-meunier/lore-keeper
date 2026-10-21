@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadSite } from '../lib/site.js';
+
+const site = loadSite();
+---
+
+<BaseLayout>
+  <section class="hero">
+    <h1 class="display">{site.siteName}</h1>
+    {site.tagline && <p class="tagline">{site.tagline}</p>}
+  </section>
+
+  <ul class="collection-grid">
+    {
+      site.collections.map((c) => (
+        <li>
+          <a class="collection-tile frame" href={`/${c.id}/`}>
+            <span class="collection-label">{c.label}</span>
+            <span class="collection-count">
+              {c.count} {c.count === 1 ? 'entry' : 'entries'}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>

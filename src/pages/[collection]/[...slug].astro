@@ -1,0 +1,36 @@
+---
+import { getCollection, render } from 'astro:content';
+import InfoBox from '../../components/InfoBox.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { excerpt, loadSite } from '../../lib/site.js';
+
+export async function getStaticPaths() {
+  const site = loadSite();
+  const paths = [];
+  for (const collection of site.collections) {
+    for (const entry of await getCollection(collection.id as any)) {
+      paths.push({ params: { collection: collection.id, slug: entry.id }, props: { collection, entry } });
+    }
+  }
+  return paths;
+}
+
+const { collection, entry } = Astro.props;
+const site = loadSite();
+const { Content } = await render(entry);
+---
+
+<BaseLayout title={entry.data.title} description={excerpt(entry.body, 160)}>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href={`/${collection.id}/`}>{collection.label}</a>
+    {entry.data.group && <span> / {entry.data.group}</span>}
+  </nav>
+
+  <div class="entry">
+    <article class="entry-body prose">
+      <h1>{entry.data.title}</h1>
+      <Content />
+    </article>
+    <InfoBox data={entry.data} fields={collection.infobox} spoilerLevels={site.spoilerLevels} />
+  </div>
+</BaseLayout>
