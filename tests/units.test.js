@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, normalizeConfig, parseSpoilerLevel } from '../src/sync/config.js';
 import { splitFrontmatter } from '../src/sync/frontmatter.js';
 import { headingSlug, slugifyFilePath, slugifyPath, slugifySegment } from '../src/sync/slug.js';
-import { resolveAttachment, splitCode, stripSpoilerCallouts } from '../src/sync/transform.js';
+import { resolveAttachment, splitCode, stripComments, stripSpoilerCallouts } from '../src/sync/transform.js';
 import { isExcludedPath } from '../src/sync/vault.js';
 import { isSizeAlias, noteKey, parseWikiTarget } from '../src/sync/wikilinks.js';
 
@@ -145,9 +145,41 @@ describe('markdown helpers', () => {
 
   it('strips spoiler callouts above the build level, including unreadable ones', () => {
     const report = { warnings: [] };
-    const text = 'a\n> [!spoiler 1]\n> keep\n\n> [!spoiler 3]\n> drop\n> drop too\nb\n> [!spoiler ???]\n> drop\n';
+    const text = 'a\n> [!spoiler 1]\n> keep\n\n> [!spoiler 3]\n> drop\n> drop too\n\nb\n> [!spoiler ???]\n> drop\n';
     const out = stripSpoilerCallouts(text, { levels: [], buildUpTo: 2 }, { rel: 'n.md' }, report);
-    expect(out).toBe('a\n> [!spoiler 1]\n> keep\n\nb\n');
+    expect(out).toBe('a\n> [!spoiler 1]\n> keep\n\n\nb\n');
     expect(report.warnings).toHaveLength(1);
+  });
+
+  const strip = (text) => stripSpoilerCallouts(text, { levels: [], buildUpTo: 1 }, { rel: 'n.md' }, { warnings: [] });
+
+  it.each([
+    ['nested in another callout', '> [!note]\n> > [!spoiler 3]\n> > SECRET\n'],
+    ['inside a list item', '- > [!spoiler 3]\n  > SECRET\n'],
+    ['continued without ">"', '> [!spoiler 3]\n> first\nSECRET\nSECRET\n'],
+    ['continued with fewer ">"', '> > [!spoiler 3]\n> > first\n> SECRET\n'],
+    ['holding a lower-level spoiler', '> [!spoiler 3]\n> > [!spoiler 1]\n> > SECRET\n'],
+  ])('strips a spoiler callout %s', (_, text) => {
+    expect(strip(text)).not.toContain('SECRET');
+  });
+
+  it('keeps what follows a removed spoiler callout', () => {
+    for (const after of ['\nkeep\n', '## keep\n', '- keep\n', '>\nkeep\n']) {
+      expect(strip(`> [!spoiler 3]\n> SECRET\n${after}`)).toContain('keep');
+    }
+  });
+
+  it.each([
+    ['around a code block', 'a\n%%\nSECRET\n```\nSECRET\n```\n%%\nb\n'],
+    ['left unclosed', 'a\nb\n%% SECRET\n```\nSECRET\n```\n'],
+  ])('strips a comment %s', (_, text) => {
+    const out = stripComments(text);
+    expect(out).not.toContain('SECRET');
+    expect(out).toContain('b');
+  });
+
+  it('leaves %% inside code alone', () => {
+    const text = 'a `%%` b\n```\n%% x\n```\n> ~~~\n> %%\n> ~~~\nc\n';
+    expect(stripComments(text)).toBe(text);
   });
 });

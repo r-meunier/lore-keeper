@@ -126,13 +126,12 @@ export function createTransformer({ index, attachments, config, media, report })
   }
 
   function transformProse(note, text) {
-    let out = text.replace(/%%[\s\S]*?%%/g, ''); // Obsidian comments are private notes-to-self.
-    out = stripSpoilerCallouts(out, config.spoilers, note, report);
+    const out = stripSpoilerCallouts(text, config.spoilers, note, report);
     return out.replace(WIKILINK, (_, bang, inner) => rewrite(note, bang, inner));
   }
 
   function transformBody(note) {
-    return splitCode(note.body)
+    return splitCode(stripComments(note.body))
       .map((chunk) => (chunk.code ? (chunk.dataview ? '' : chunk.text) : transformProse(note, chunk.text)))
       .join('')
       .replace(/\n{3,}/g, '\n\n');
@@ -213,23 +212,94 @@ export function splitCode(markdown) {
   return chunks.filter((c) => c.text);
 }
 
-/** Removes `> [!spoiler N]` callouts above the build level. Unreadable levels count as the highest. */
+/**
+ * Removes Obsidian `%% comments %%`, which are private notes-to-self. This runs on the
+ * whole note because a comment can wrap code blocks. A `%%` inside code is literal, and
+ * an unclosed comment hides the rest of the note, as it does in Obsidian.
+ */
+export function stripComments(markdown) {
+  // A fence, possibly inside a blockquote.
+  const fenceOpen = /((?: {0,3}>)*) {0,3}(`{3,}(?=[^`\n]*$)|~{3,})/my;
+  const inlineCode = /(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/y;
+  const quoteDepth = (line) => line.match(/^(?: {0,3}>)*/)[0].split('>').length - 1;
+  let out = '';
+  let i = 0;
+  let commented = false;
+
+  /** The end of the fenced block opening at `from`. */
+  const fenceEnd = (from, depth, fence) => {
+    let end = markdown.indexOf('\n', from) + 1;
+    while (end > 0 && end < markdown.length) {
+      const newline = markdown.indexOf('\n', end);
+      const next = newline === -1 ? markdown.length : newline + 1;
+      const line = markdown.slice(end, next);
+      if (quoteDepth(line) < depth) return end; // the quote ended, and its code with it
+      const rest = line.replace(/^(?: {0,3}>)*/, '').trim();
+      end = next;
+      if (rest.startsWith(fence) && !rest.replace(/[`~]/g, '')) return end;
+    }
+    return markdown.length;
+  };
+
+  while (i < markdown.length) {
+    if (markdown.startsWith('%%', i)) {
+      commented = !commented;
+      i += 2;
+      continue;
+    }
+    if (commented) {
+      i++;
+      continue;
+    }
+    let end = i + 1;
+    fenceOpen.lastIndex = inlineCode.lastIndex = i;
+    const fence = (i === 0 || markdown[i - 1] === '\n') && fenceOpen.exec(markdown);
+    if (fence) end = fenceEnd(i, quoteDepth(fence[1]), fence[2]);
+    else if (markdown[i] === '`') {
+      // An unmatched run of backticks is literal text.
+      end = inlineCode.test(markdown) ? inlineCode.lastIndex : i + markdown.slice(i).match(/^`+/)[0].length;
+    }
+    out += markdown.slice(i, end);
+    i = end;
+  }
+  return out;
+}
+
+// Blockquote and list markers in front of a line's content.
+const CONTAINERS = /^(?:[ \t]*(?:>|(?:[-*+]|\d+[.)])(?=[ \t])))*[ \t]*/;
+// Lines that start a new block, so they can't be lazy continuations of a quote.
+const NEW_BLOCK = /^ {0,3}(?:#{1,6}(?:\s|$)|(?:[-*+]|\d+[.)])[ \t]|(?:[-*_][ \t]*){3,}$|`{3}|~{3})/;
+
+/**
+ * Removes `> [!spoiler N]` callouts above the build level, wherever they're nested.
+ * Unreadable levels count as the highest. When in doubt, a line is removed.
+ */
 export function stripSpoilerCallouts(text, spoilers, note, report) {
   if (spoilers.buildUpTo === null) return text;
-  const lines = text.split(/(?<=\n)/);
   const out = [];
-  let skipping = false;
-  for (const line of lines) {
-    const head = line.match(/^\s*>\s*\[!spoiler(?:\s+([^\]]+?))?\s*\][-+]?/i);
+  let depth = 0; // quote depth of the callout being removed, 0 when keeping lines
+  let openParagraph = false; // whether the next line could lazily continue it
+  for (const line of text.split(/(?<=\n)/)) {
+    const markers = line.match(CONTAINERS)[0];
+    const content = line.slice(markers.length).trim();
+    const quotes = markers.split('>').length - 1;
+    if (depth) {
+      const lazy = openParagraph && line.trim() && !NEW_BLOCK.test(line);
+      if (quotes >= depth || lazy) {
+        openParagraph = content !== '';
+        continue;
+      }
+      depth = 0;
+    }
+    const head = quotes && content.match(/^\[!spoiler(?:\s+([^\]]+?))?\s*\]/i);
     if (head) {
       const level = parseSpoilerLevel(head[1], spoilers.levels);
       if (head[1] && level === null) report.warnings.push(`${note.rel}: unknown spoiler level "${head[1]}" in a callout`);
-      skipping = (level ?? Infinity) > spoilers.buildUpTo;
-      if (skipping) continue;
-    } else if (skipping && /^\s*>/.test(line)) {
-      continue;
-    } else {
-      skipping = false;
+      if ((level ?? Infinity) > spoilers.buildUpTo) {
+        depth = quotes;
+        openParagraph = true;
+        continue;
+      }
     }
     out.push(line);
   }
